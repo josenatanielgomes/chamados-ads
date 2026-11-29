@@ -1,6 +1,6 @@
 # API de Chamados (Flask)
 
-**Estudante:** José Nataniel Gomes  
+**Estudante:** José Nataniel Gomes Pereira  
 **Instituição:** Universidade Federal do Cariri (UFCA)  
 **Atividade:** #2 - Cadastro e Consulta de Chamados  
 
