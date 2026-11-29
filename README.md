@@ -1,20 +1,47 @@
-# API de Chamados
-## Estudante
-José Nataniel Gomes Pereira
+# API de Chamados (Flask)
 
-## Objetivo
-Criar uma API REST simples utilizando Flask para simular o início de um sistema de chamados.
+**Estudante:** José Nataniel Gomes  
+**Instituição:** Universidade Federal do Cariri (UFCA)  
+**Atividade:** #2 - Cadastro e Consulta de Chamados  
 
-## Instalação
-uv sync --locked
-## Execução
-uv run flask --app app run --host=0.0.0.0 --port=5000
-## Acesso
-Abra no navegador:
+## Como executar o projeto
 
-http://localhost:5000/
+1. Sincronize as dependências com `uv`:
+   ```bash
+   uv sync
+   ```
+2. Inicie o servidor Flask:
+   ```bash
+   uv run flask --app app run --debug
+   ```
 
-## Resposta esperada
+## Endpoints disponíveis
+
+* `GET /` — Verifica se a API está em funcionamento.
+* `POST /chamados` — Cadastra um novo chamado em memória e retorna HTTP `201`.
+* `GET /chamados` — Lista todos os chamados cadastrados e retorna HTTP `200`.
+* `GET /chamados/{id}` — Consulta um chamado pelo identificador inteiro (retorna HTTP `200` ou `404`).
+
+## Exemplo de Cadastro (`POST /chamados`)
+
+**Requisição:**
+```json
 {
-  "mensagem": "API de chamados em funcionamento"
+  "titulo": "Impressora sem conexão",
+  "descricao": "A impressora do laboratório não aparece na rede.",
+  "solicitante": "Ana",
+  "prioridade": "media"
 }
+```
+
+**Resposta (`201 Created`):**
+```json
+{
+  "id": 1,
+  "titulo": "Impressora sem conexão",
+  "descricao": "A impressora do laboratório não aparece na rede.",
+  "solicitante": "Ana",
+  "prioridade": "media",
+  "status": "aberto"
+}
+```
