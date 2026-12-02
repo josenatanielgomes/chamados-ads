@@ -1,47 +1,31 @@
-# API de Chamados (Flask)
+# API de Chamados (Flask + Flasgger)
 
-**Estudante:** José Nataniel Gomes Pereira  
-**Instituição:** Universidade Federal do Cariri (UFCA)  
-**Atividade:** #2 - Cadastro e Consulta de Chamados  
+API REST desenvolvida em Python com Flask para gerenciamento de chamados em memória, documentada com Swagger 2.0 via Flasgger.
 
-## Como executar o projeto
+## Instalação e Execução
 
-1. Sincronize as dependências com `uv`:
+1. Instale as dependências utilizando o `uv`:
    ```bash
    uv sync
    ```
 2. Inicie o servidor Flask:
    ```bash
-   uv run flask --app app run --debug
+   uv run flask run
    ```
 
-## Endpoints disponíveis
+## Documentação da API
 
-* `GET /` — Verifica se a API está em funcionamento.
-* `POST /chamados` — Cadastra um novo chamado em memória e retorna HTTP `201`.
-* `GET /chamados` — Lista todos os chamados cadastrados e retorna HTTP `200`.
-* `GET /chamados/{id}` — Consulta um chamado pelo identificador inteiro (retorna HTTP `200` ou `404`).
+Com o servidor em execução, acesse:
+- **Swagger UI:** `http://localhost:5000/apidocs/`
+- **Especificação OpenAPI (JSON):** `http://localhost:5000/apispec_1.json`
 
-## Exemplo de Cadastro (`POST /chamados`)
+## Endpoints Disponíveis
 
-**Requisição:**
-```json
-{
-  "titulo": "Impressora sem conexão",
-  "descricao": "A impressora do laboratório não aparece na rede.",
-  "solicitante": "Ana",
-  "prioridade": "media"
-}
-```
-
-**Resposta (`201 Created`):**
-```json
-{
-  "id": 1,
-  "titulo": "Impressora sem conexão",
-  "descricao": "A impressora do laboratório não aparece na rede.",
-  "solicitante": "Ana",
-  "prioridade": "media",
-  "status": "aberto"
-}
-```
+| Método | Rota | Descrição |
+| :--- | :--- | :--- |
+| `GET` | `/` | Verifica o status de funcionamento da API |
+| `POST` | `/chamados` | Cadastra um novo chamado |
+| `GET` | `/chamados` | Lista todos os chamados cadastrados |
+| `GET` | `/chamados/{id}` | Consulta um chamado específico pelo ID |
+| `PUT` | `/chamados/{id}` | Atualiza os dados de um chamado existente |
+| `DELETE` | `/chamados/{id}` | Remove um chamado pelo ID |
