@@ -12,7 +12,7 @@ API REST desenvolvida em Python com Flask para gerenciamento de chamados com per
 1. Clone o repositório e entre na pasta do projeto:
    ```bash
    git clone https://github.com
-   cd chamados-ads
+cd chamados-ads
    ```
 
 2. Instale as dependências com `uv`:
