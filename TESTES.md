@@ -1,125 +1,18 @@
-# Registro de Testes — Persistência em SQLite
+# Registro de Testes Manuais — Validação e Respostas de Erro
 
-Testes executados via Swagger UI (`/apidocs/`) validando a persistência dos dados no SQLite mesmo após reiniciar o servidor Flask.
+Os testes abaixo foram executados via Swagger UI (`/apidocs/`).
 
----
-
-## 1. Cadastro e persistência após reinício da API
-
-- **Requisição:** `POST /chamados`
-  ```json
-  {
-    "descricao": "Ao tentar fazer login ocorre erro 500.",
-    "prioridade": "alta",
-    "solicitante": "Maria Silva",
-    "titulo": "Erro ao acessar o sistema"
-  }
-  ```
-- **Resposta obtida (`201 Created`):**
-  ```json
-  {
-    "descricao": "Ao tentar fazer login ocorre erro 500.",
-    "id": 1,
-    "prioridade": "alta",
-    "solicitante": "Maria Silva",
-    "status": "aberto",
-    "titulo": "Erro ao acessar o sistema"
-  }
-  ```
-- **Verificação após reiniciar o servidor:** Servidor encerrado (`Ctrl + C`) e iniciado novamente (`flask --app app run`).
-- **Consulta (`GET /chamados`) — Resposta (`200 OK`):**
-  ```json
-  [
-    {
-      "descricao": "Ao tentar fazer login ocorre erro 500.",
-      "id": 1,
-      "prioridade": "alta",
-      "solicitante": "Maria Silva",
-      "status": "aberto",
-      "titulo": "Erro ao acessar o sistema"
-    }
-  ]
-  ```
-
----
-
-## 2. Atualização e persistência após reinício da API
-
-- **Requisição:** `PUT /chamados/1`
-  ```json
-  {
-    "descricao": "Problema identificado no servidor.",
-    "prioridade": "urgente",
-    "solicitante": "Maria Silva",
-    "status": "em andamento",
-    "titulo": "Erro ao acessar o sistema (Atualizado)"
-  }
-  ```
-- **Resposta obtida (`200 OK`):**
-  ```json
-  {
-    "descricao": "Problema identificado no servidor.",
-    "id": 1,
-    "prioridade": "urgente",
-    "solicitante": "Maria Silva",
-    "status": "em andamento",
-    "titulo": "Erro ao acessar o sistema (Atualizado)"
-  }
-  ```
-- **Verificação após reiniciar o servidor:** Servidor reiniciado e consultado via `GET /chamados/1`.
-- **Resposta obtida (`200 OK`):** Os dados atualizados e o `id: 1` permaneceram salvos no banco.
-
----
-
-## 3. Isolamento entre registros (alterar/excluir sem afetar outros)
-
-- **Ação:** Cadastrado um segundo chamado (`POST /chamados`), gerando o `id: 2`:
-  ```json
-  {
-    "descricao": "Solicitação de acesso remoto.",
-    "id": 2,
-    "prioridade": "media",
-    "solicitante": "João Pereira",
-    "status": "aberto",
-    "titulo": "Configuração de VPN"
-  }
-  ```
-- **Verificação (`GET /chamados`):** Atualizações e exclusão aplicadas ao chamado `1` não modificaram os dados do chamado `2`.
-
----
-
-## 4. Exclusão e persistência após reinício da API
-
-- **Requisição:** `DELETE /chamados/1`
-- **Resposta obtida:** `204 No Content` (corpo vazio).
-- **Verificação após reiniciar o servidor:** Servidor reiniciado e consultado via `GET /chamados/1`.
-- **Resposta obtida (`404 Not Found`):**
-  ```json
-  {
-    "mensagem": "Chamado nao encontrado"
-  }
-  ```
-- **Listagem (`GET /chamados`):** Retornou apenas o chamado `2`, confirmando que a exclusão persistiu e afetou somente o ID informado.
-
----
-
-## 5. Operações com IDs inexistentes
-
-- **Consulta (`GET /chamados/9999`) — Resposta (`404 Not Found`):**
-  ```json
-  {
-    "mensagem": "Chamado nao encontrado"
-  }
-  ```
-- **Atualização (`PUT /chamados/9999`) — Resposta (`404 Not Found`):**
-  ```json
-  {
-    "mensagem": "Chamado nao encontrado"
-  }
-  ```
-- **Exclusão (`DELETE /chamados/9999`) — Resposta (`404 Not Found`):**
-  ```json
-  {
-    "mensagem": "Chamado nao encontrado"
-  }
-  ```
+| Cenário | Requisição Realizada | Resultado Esperado | Resultado Observado |
+| :--- | :--- | :--- | :--- |
+| **Cadastro válido** | `POST /chamados` com `{"titulo": "Erro no login", "descricao": "Tela trava ao entrar", "solicitante": "João", "prioridade": "alta"}` | Status `201`, ID gerado automaticamente e `status: "aberto"` | Status `201` retornado com `id: 1` e `status: "aberto"` |
+| **Campo obrigatório ausente** | `POST /chamados` sem o campo `titulo` | Status `400` com `"titulo": "Campo obrigatório."` em `errors` | Status `400` com `{"message": "Dados inválidos.", "errors": {"titulo": "Campo obrigatório."}}` |
+| **Campo nulo (`null`)** | `POST /chamados` com `"descricao": null` | Status `400` identificando campo nulo | Status `400` com `"descricao": "O campo não pode ser nulo."` |
+| **Tipo incorreto** | `POST /chamados` com `"titulo": 12345` | Status `400` identificando tipo inválido (deve ser texto) | Status `400` com `"titulo": "O campo deve ser um texto."` |
+| **Texto vazio ou só espaços** | `POST /chamados` com `"solicitante": "   "` | Status `400` identificando texto vazio | Status `400` com `"solicitante": "O campo não pode ser vazio ou conter apenas espaços."` |
+| **Campo extra não permitido** | `POST /chamados` enviando `"id": 99` ou `"status": "fechado"` | Status `400` recusando campo extra | Status `400` com `"id": "Campo não permitido nesta operação."` |
+| **Prioridade inválida** | `POST /chamados` com `"prioridade": "urgente"` ou `"Alta"` | Status `400` informando valores aceitos | Status `400` com `"prioridade": "Use um dos seguintes valores: baixa, media, alta."` |
+| **Status inválido na atualização** | `PUT /chamados/1` com `"status": "resolvido"` | Status `400` informando valores aceitos | Status `400` com `"status": "Use um dos seguintes valores: aberto, em_andamento, fechado."` |
+| **Mais de um campo inválido** | `POST /chamados` sem `titulo` e com `"prioridade": "urgente"` | Status `400` listando ambos os erros em `errors` | Status `400` retornando ambos os campos detalhados dentro de `errors` |
+| **Atualização válida** | `PUT /chamados/1` com todos os campos válidos e `"status": "em_andamento"` | Status `200` e JSON com dados atualizados | Status `200` com todos os campos atualizados no banco |
+| **GET, PUT e DELETE de ID inexistente** | `GET /chamados/999`, `PUT /chamados/999` (válido) e `DELETE /chamados/999` | Status `404` com `{"message": "Chamado não encontrado"}` | Status `404` com `{"message": "Chamado não encontrado"}` nas três rotas |
+| **POST ou PUT recusado (integridade)** | `GET /chamados` após tentativas de `POST` e `PUT` com erro `400` | Banco permanece sem cadastrar ou alterar registros inválidos | Nenhum registro inválido foi inserido ou alterado no SQLite |

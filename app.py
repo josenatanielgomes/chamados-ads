@@ -2,6 +2,7 @@ import os
 import sqlite3
 from flask import Flask, jsonify, request
 from flasgger import Swagger
+from validacao import validar_dados
 
 app = Flask(__name__)
 
@@ -56,16 +57,6 @@ def init_db_command():
     print("Banco de dados inicializado.")
 
 
-def validar_dados(dados, campos):
-    if not isinstance(dados, dict):
-        return False, "Envie um JSON válido no corpo da requisição."
-    for campo in campos:
-        valor = dados.get(campo)
-        if valor is None or not str(valor).strip():
-            return False, f"O campo '{campo}' é obrigatório."
-    return True, None
-
-
 @app.get("/")
 def inicio():
     """
@@ -77,7 +68,7 @@ def inicio():
       200:
         description: Confirma que a API está em funcionamento.
     """
-    return jsonify({"mensagem": "API de chamados em funcionamento"}), 200
+    return jsonify({"message": "API de chamados em funcionamento"}), 200
 
 
 @app.post("/chamados")
@@ -93,12 +84,13 @@ def cadastrar_chamado():
         required: true
         schema:
           type: object
+          additionalProperties: false
           required: [titulo, descricao, solicitante, prioridade]
           properties:
-            titulo: {type: string, example: Erro ao acessar o sistema}
-            descricao: {type: string, example: Ao tentar fazer login ocorre erro 500.}
-            solicitante: {type: string, example: Maria Silva}
-            prioridade: {type: string, example: alta}
+            titulo: {type: string, minLength: 1, example: Erro ao acessar o sistema}
+            descricao: {type: string, minLength: 1, example: Ao tentar fazer login ocorre erro 500.}
+            solicitante: {type: string, minLength: 1, example: Maria Silva}
+            prioridade: {type: string, enum: [baixa, media, alta], example: alta}
     responses:
       201:
         description: Chamado cadastrado com sucesso.
@@ -106,20 +98,28 @@ def cadastrar_chamado():
         description: Dados inválidos ou campos obrigatórios ausentes.
     """
     dados = request.get_json(silent=True)
-    valido, erro = validar_dados(dados, ["titulo", "descricao", "solicitante", "prioridade"])
+    valido, erros = validar_dados(dados, atualizacao=False)
+
     if not valido:
-        return jsonify({"mensagem": erro}), 400
+        return jsonify({"message": "Dados inválidos.", "errors": erros}), 400
 
     with conectar_banco() as conexao:
         cursor = conexao.execute(
             "INSERT INTO chamados (titulo, descricao, solicitante, prioridade, status) VALUES (?, ?, ?, ?, 'aberto')",
-            (dados["titulo"].strip(), dados["descricao"].strip(), dados["solicitante"].strip(), dados["prioridade"].strip()),
+            (
+                dados["titulo"].strip(),
+                dados["descricao"].strip(),
+                dados["solicitante"].strip(),
+                dados["prioridade"].strip(),
+            ),
         )
         conexao.commit()
         novo_id = cursor.lastrowid
         chamado = conexao.execute("SELECT * FROM chamados WHERE id = ?", (novo_id,)).fetchone()
 
     return jsonify(dict(chamado)), 201
+
+
 @app.get("/chamados")
 def listar_chamados():
     """
@@ -159,7 +159,7 @@ def consultar_chamado(id):
         chamado = conexao.execute("SELECT * FROM chamados WHERE id = ?", (id,)).fetchone()
 
     if chamado is None:
-        return jsonify({"mensagem": "Chamado não encontrado"}), 404
+        return jsonify({"message": "Chamado não encontrado"}), 404
 
     return jsonify(dict(chamado)), 200
 
@@ -181,13 +181,14 @@ def atualizar_chamado(id):
         required: true
         schema:
           type: object
+          additionalProperties: false
           required: [titulo, descricao, solicitante, prioridade, status]
           properties:
-            titulo: {type: string, example: Erro ao acessar o sistema (Atualizado)}
-            descricao: {type: string, example: Problema identificado no servidor.}
-            solicitante: {type: string, example: Maria Silva}
-            prioridade: {type: string, example: urgente}
-            status: {type: string, example: em andamento}
+            titulo: {type: string, minLength: 1, example: Erro ao acessar o sistema (Atualizado)}
+            descricao: {type: string, minLength: 1, example: Problema identificado no servidor.}
+            solicitante: {type: string, minLength: 1, example: Maria Silva}
+            prioridade: {type: string, enum: [baixa, media, alta], example: alta}
+            status: {type: string, enum: [aberto, em_andamento, fechado], example: em_andamento}
     responses:
       200:
         description: Chamado atualizado com sucesso.
@@ -197,18 +198,27 @@ def atualizar_chamado(id):
         description: Chamado não encontrado.
     """
     dados = request.get_json(silent=True)
-    valido, erro = validar_dados(dados, ["titulo", "descricao", "solicitante", "prioridade", "status"])
+    valido, erros = validar_dados(dados, atualizacao=True)
+
     if not valido:
-        return jsonify({"mensagem": erro}), 400
+        return jsonify({"message": "Dados inválidos.", "errors": erros}), 400
 
     with conectar_banco() as conexao:
         existente = conexao.execute("SELECT id FROM chamados WHERE id = ?", (id,)).fetchone()
+
         if existente is None:
-            return jsonify({"mensagem": "Chamado não encontrado"}), 404
+            return jsonify({"message": "Chamado não encontrado"}), 404
 
         conexao.execute(
             "UPDATE chamados SET titulo = ?, descricao = ?, solicitante = ?, prioridade = ?, status = ? WHERE id = ?",
-            (dados["titulo"].strip(), dados["descricao"].strip(), dados["solicitante"].strip(), dados["prioridade"].strip(), dados["status"].strip(), id),
+            (
+                dados["titulo"].strip(),
+                dados["descricao"].strip(),
+                dados["solicitante"].strip(),
+                dados["prioridade"].strip(),
+                dados["status"].strip(),
+                id,
+            ),
         )
         conexao.commit()
         atualizado = conexao.execute("SELECT * FROM chamados WHERE id = ?", (id,)).fetchone()
@@ -239,7 +249,7 @@ def excluir_chamado(id):
         conexao.commit()
 
     if cursor.rowcount == 0:
-        return jsonify({"mensagem": "Chamado não encontrado"}), 404
+        return jsonify({"message": "Chamado não encontrado"}), 404
 
     return "", 204
 
